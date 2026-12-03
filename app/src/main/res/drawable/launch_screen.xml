@@ -5,5 +5,5 @@
         android:width="300dp"
         android:height="300dp"
         android:gravity="center"
-        android:drawable="@drawable/dash_or_die_icon" />
+        android:drawable="@drawable/dash_or_die_logo" />
 </layer-list>
