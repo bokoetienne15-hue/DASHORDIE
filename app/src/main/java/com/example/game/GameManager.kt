@@ -251,10 +251,12 @@ class GameManager(
             } else if (gameState == GameState.IDLE) {
                 if (isRevived) {
                     gameState = GameState.PLAYING
+                    soundManager?.startGameMusic()
                     isRevived = false
                     if (runStartTimeMs == 0L) runStartTimeMs = System.currentTimeMillis()
                 } else {
                     gameState = GameState.PLAYING
+                    soundManager?.startGameMusic()
                     score = 0
                     frameCount = 0
                     hasRevivedThisRun = false
@@ -320,8 +322,17 @@ class GameManager(
         currentSpeed = Constants.OBSTACLE_INITIAL_SPEED * density * speedMultiplier
     }
 
+    fun pauseAudio() {
+        soundManager?.pauseGameMusic()
+    }
+
+    fun resumeAudio() {
+        if (gameState == GameState.PLAYING) soundManager?.startGameMusic()
+    }
+
     private fun triggerDeath() {
         gameState = GameState.DEAD
+        soundManager?.pauseGameMusic()
         deathCount++
         if (runStartTimeMs > 0L) {
             lastRunDurationSeconds = ((System.currentTimeMillis() - runStartTimeMs) / 1000L).toInt().coerceAtLeast(1)
