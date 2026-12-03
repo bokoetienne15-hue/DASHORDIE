@@ -137,7 +137,7 @@ class SoundManager(context: Context) {
 
     fun playJump() = play(jumpSoundId, 0.7f)
     fun playScore() = play(scoreSoundId, 0.8f)
-    fun playDeath() = play(deathSoundId, 0.9f)
+    fun playDeath() = play(deathSoundId, 1.0f)
     fun playClick() = play(clickSoundId, 0.55f)
     fun playRevive() = play(reviveSoundId, 0.85f)
 
@@ -290,20 +290,24 @@ class SoundManager(context: Context) {
 
     private fun synthesizeDeath(): ShortArray {
         val sampleRate = SAMPLE_RATE
-        val durationSec = 0.38
+        val durationSec = 0.62
         val count = (sampleRate * durationSec).toInt()
         val samples = ShortArray(count)
-        var phase = 0.0
+        var lowPhase = 0.0
+        var metalPhase = 0.0
         val rng = Random(42)
         for (i in 0 until count) {
             val t = i.toDouble() / count
-            val freq = 210.0 * exp(-t * 2.5) + 42.0
-            phase += 2.0 * PI * freq / sampleRate
-            val bass = sin(phase)
-            val noise = (rng.nextDouble() * 2.0 - 1.0) * exp(-t * 6.0)
-            val env = exp(-t * 4.2)
-            val mix = (bass * 0.6 + noise * 0.55) * env
-            samples[i] = (mix * 25000.0).toInt().coerceIn(-32767, 32767).toShort()
+            val lowFreq = 145.0 * exp(-t * 3.2) + 38.0
+            val metalFreq = 920.0 * exp(-t * 5.0) + 115.0
+            lowPhase += 2.0 * PI * lowFreq / sampleRate
+            metalPhase += 2.0 * PI * metalFreq / sampleRate
+            val impact = if (t < 0.075) (1.0 - t / 0.075) else 0.0
+            val noise = (rng.nextDouble() * 2.0 - 1.0) * exp(-t * 7.0)
+            val thud = sin(lowPhase) * exp(-t * 3.8) * 0.72
+            val metallic = (sin(metalPhase) * 0.22 + noise * 0.48) * exp(-t * 4.6)
+            val mix = thud + metallic + noise * impact * 0.8
+            samples[i] = (mix * 27000.0).toInt().coerceIn(-32767, 32767).toShort()
         }
         return samples
     }
