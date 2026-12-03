@@ -202,6 +202,7 @@ class GameView(
     }
 
     fun pause() {
+        gameManager.pauseAudio()
         cancelPendingGameOver()
         if (!isPlaying && gameThread == null) return
         isPlaying = false
@@ -218,6 +219,7 @@ class GameView(
 
     fun resume() {
         if (isPlaying || !isSurfaceReady || !holderRef.surface.isValid) return
+        gameManager.resumeAudio()
         isPlaying = true
         gameThread = Thread(this, "DashOrDieGameLoop").apply { start() }
     }
