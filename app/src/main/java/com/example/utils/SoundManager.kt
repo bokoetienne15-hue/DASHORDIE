@@ -44,18 +44,26 @@ class SoundManager(context: Context) {
     @Volatile private var clickSoundId: Int = 0
     @Volatile private var reviveSoundId: Int = 0
     @Volatile private var introSoundId: Int = 0
+    @Volatile private var musicSoundId: Int = 0
+    @Volatile private var musicLoaded: Boolean = false
+    @Volatile private var musicStreamId: Int = 0
+    @Volatile private var pendingMusicPlay: Boolean = false
     @Volatile private var introLoaded: Boolean = false
     @Volatile private var pendingIntroPlay: Boolean = false
     @Volatile private var isReleased: Boolean = false
 
     init {
         soundPool.setOnLoadCompleteListener { _, sampleId, status ->
-            if (status == 0 && sampleId == introSoundId) {
+            if (status != 0) return@setOnLoadCompleteListener
+            if (sampleId == introSoundId) {
                 introLoaded = true
                 if (pendingIntroPlay) {
                     pendingIntroPlay = false
                     play(introSoundId, 0.85f)
                 }
+            } else if (sampleId == musicSoundId) {
+                musicLoaded = true
+                if (pendingMusicPlay) startMusicLoop()
             }
         }
 
@@ -69,9 +77,11 @@ class SoundManager(context: Context) {
                 val clickFile = writeWavFile(cacheDir, "sfx_click_v1.wav", synthesizeClick())
                 val reviveFile = writeWavFile(cacheDir, "sfx_revive_v1.wav", synthesizeRevive())
                 val introFile = writeWavFile(cacheDir, "sfx_intro_v2.wav", synthesizeIntro())
+                val musicFile = writeWavFile(cacheDir, "bgm_arcade_v1.wav", synthesizeGameMusic())
 
                 if (!isReleased) {
                     introSoundId = soundPool.load(introFile.absolutePath, 1)
+                    musicSoundId = soundPool.load(musicFile.absolutePath, 1)
                     jumpSoundId = soundPool.load(jumpFile.absolutePath, 1)
                     scoreSoundId = soundPool.load(scoreFile.absolutePath, 1)
                     deathSoundId = soundPool.load(deathFile.absolutePath, 1)
@@ -92,6 +102,35 @@ class SoundManager(context: Context) {
         }
     }
 
+    /** Starts the original, seamless arcade music when a run begins. */
+    fun startGameMusic() {
+        if (!isSoundEnabled || isReleased || musicStreamId != 0) return
+        if (musicLoaded && musicSoundId != 0) {
+            startMusicLoop()
+        } else {
+            pendingMusicPlay = true
+        }
+    }
+
+    private fun startMusicLoop() {
+        if (!isSoundEnabled || isReleased || musicSoundId == 0 || musicStreamId != 0) return
+        pendingMusicPlay = false
+        try {
+            musicStreamId = soundPool.play(musicSoundId, 0.28f, 0.28f, 0, -1, 1.0f)
+        } catch (_: Exception) {
+            musicStreamId = 0
+        }
+    }
+
+    fun pauseGameMusic() {
+        pendingMusicPlay = false
+        val stream = musicStreamId
+        musicStreamId = 0
+        if (stream != 0) {
+            try { soundPool.stop(stream) } catch (_: Exception) {}
+        }
+    }
+
     fun playJump() = play(jumpSoundId, 0.7f)
     fun playScore() = play(scoreSoundId, 0.8f)
     fun playDeath() = play(deathSoundId, 0.9f)
@@ -109,6 +148,8 @@ class SoundManager(context: Context) {
     fun release() {
         isReleased = true
         pendingIntroPlay = false
+        pendingMusicPlay = false
+        musicStreamId = 0
         try {
             soundPool.release()
         } catch (_: Exception) {
@@ -161,6 +202,49 @@ class SoundManager(context: Context) {
             }
 
             samples[i] = (mix * 22000.0).toInt().coerceIn(-32767, 32767).toShort()
+        }
+        return samples
+    }
+
+    /**
+     * Eight-second electronic arcade bed. Notes and pulse grid are periodic so
+     * SoundPool can loop it continuously without a musical restart.
+     */
+    private fun synthesizeGameMusic(): ShortArray {
+        val sampleRate = SAMPLE_RATE
+        val durationSec = 8.0
+        val count = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(count)
+        var bassPhase = 0.0
+        var pad1 = 0.0
+        var pad2 = 0.0
+        var pad3 = 0.0
+        var arpPhase = 0.0
+        val bassHz = 55.0
+        val padHz1 = 110.0
+        val padHz2 = 165.0
+        val padHz3 = 220.0
+        val arpNotes = doubleArrayOf(440.0, 523.25, 659.25, 523.25, 392.0, 493.88, 587.33, 493.88)
+
+        for (i in 0 until count) {
+            val t = i.toDouble() / sampleRate
+            val beat = (t % 1.0)
+            val step = ((t * 2.0).toInt() % arpNotes.size)
+            bassPhase += 2.0 * PI * bassHz / sampleRate
+            pad1 += 2.0 * PI * padHz1 / sampleRate
+            pad2 += 2.0 * PI * padHz2 / sampleRate
+            pad3 += 2.0 * PI * padHz3 / sampleRate
+            arpPhase += 2.0 * PI * arpNotes[step] / sampleRate
+
+            val bassPulse = exp(-beat * 3.0)
+            val pad = sin(pad1) * 0.22 + sin(pad2) * 0.14 + sin(pad3) * 0.10
+            val bass = sin(bassPhase) * bassPulse * 0.30
+            val arpEnvelope = exp(-((t * 2.0) % 1.0) * 4.5)
+            val arp = sin(arpPhase) * arpEnvelope * 0.12
+            val shimmer = sin(2.0 * PI * 880.0 * t) * 0.025
+            val fade = minOf(1.0, t / 0.12, (durationSec - t) / 0.12).coerceAtLeast(0.0)
+            val mix = (pad + bass + arp + shimmer) * fade
+            samples[i] = (mix * 10500.0).toInt().coerceIn(-32767, 32767).toShort()
         }
         return samples
     }
