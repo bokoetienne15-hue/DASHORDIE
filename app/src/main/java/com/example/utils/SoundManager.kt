@@ -77,7 +77,7 @@ class SoundManager(context: Context) {
                 val cacheDir = appContext.cacheDir
                 val jumpFile = writeWavFile(cacheDir, "sfx_jump_v1.wav", synthesizeJump())
                 val scoreFile = writeWavFile(cacheDir, "sfx_score_v1.wav", synthesizeScore())
-                val deathFile = writeWavFile(cacheDir, "sfx_death_v1.wav", synthesizeDeath())
+                val deathFile = writeWavFile(cacheDir, "sfx_death_v2.wav", synthesizeDeath())
                 val clickFile = writeWavFile(cacheDir, "sfx_click_v1.wav", synthesizeClick())
                 val reviveFile = writeWavFile(cacheDir, "sfx_revive_v1.wav", synthesizeRevive())
                 val introFile = writeWavFile(cacheDir, "sfx_intro_v2.wav", synthesizeIntro())
