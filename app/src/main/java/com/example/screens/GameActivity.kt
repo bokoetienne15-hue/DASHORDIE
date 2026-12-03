@@ -152,7 +152,12 @@ fun GameActivity(
                     onToggle = {
                         val next = !soundEnabled
                         soundManager.isSoundEnabled = next
-                        if (next) soundManager.playClick()
+                        if (next) {
+                            soundManager.playClick()
+                            if (gameViewRef?.gameManager?.gameState == com.example.game.GameState.PLAYING) {
+                                soundManager.startGameMusic()
+                            }
+                        }
                         coroutineScope.launch {
                             prefsManager.saveSoundEnabled(next)
                         }
