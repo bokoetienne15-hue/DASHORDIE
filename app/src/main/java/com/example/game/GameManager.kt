@@ -230,8 +230,10 @@ class GameManager(
                 paint.textAlign = Paint.Align.CENTER
                 paint.setShadowLayer(12f, 0f, 0f, 0xFF00D4FF.toInt())
 
-                val line1 = "TAPEZ L'ÉCRAN"
-                val line2 = if (isRevived) "POUR CONTINUER" else "POUR DÉMARRER"
+                val line1 = context.getString(com.example.R.string.tap_screen)
+                val line2 = context.getString(
+                    if (isRevived) com.example.R.string.to_continue else com.example.R.string.to_start
+                )
                 val centerY = screenHeight / 2f - 80f * density
                 canvas.drawText(line1, screenWidth / 2f, centerY, paint)
                 canvas.drawText(line2, screenWidth / 2f, centerY + 28f * density, paint)

@@ -22,6 +22,10 @@ class GameView(
     private var gameThread: Thread? = null
     @Volatile
     private var isPlaying = false
+    @Volatile
+    private var isSurfaceReady = false
+    private val surfaceLock = Any()
+
     private val holderRef: SurfaceHolder = holder
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingGameOverRunnable: Runnable? = null
@@ -34,6 +38,9 @@ class GameView(
     init {
         holderRef.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) {
+                synchronized(surfaceLock) {
+                    isSurfaceReady = true
+                }
                 if (!isInitialized && width > 0 && height > 0) {
                     gameManager.init(
                         width = width,
@@ -53,6 +60,9 @@ class GameView(
                 height: Int
             ) {
                 if (width <= 0 || height <= 0) return
+                synchronized(surfaceLock) {
+                    isSurfaceReady = true
+                }
                 if (!isInitialized) {
                     gameManager.init(
                         width = width,
@@ -68,6 +78,9 @@ class GameView(
             }
 
             override fun surfaceDestroyed(holder: SurfaceHolder) {
+                synchronized(surfaceLock) {
+                    isSurfaceReady = false
+                }
                 pause()
             }
         })
@@ -102,11 +115,11 @@ class GameView(
             drawFrame()
 
             val frameTime = System.currentTimeMillis() - startTime
-            if (frameTime < 16) {
+            if (isPlaying && frameTime < 16) {
                 try {
                     Thread.sleep(16 - frameTime)
                 } catch (_: InterruptedException) {
-                    break
+                    if (!isPlaying) break
                 }
             }
         }
@@ -166,22 +179,23 @@ class GameView(
     }
 
     private fun drawFrame() {
-        if (holderRef.surface.isValid) {
-            val canvas: Canvas? = try {
+        synchronized(surfaceLock) {
+            if (!isPlaying || !isSurfaceReady || !holderRef.surface.isValid) return
+
+            val canvas: Canvas = try {
                 holderRef.lockCanvas()
             } catch (_: Exception) {
                 null
-            }
-            if (canvas != null) {
+            } ?: return
+
+            try {
+                if (isInitialized) {
+                    gameManager.draw(canvas)
+                }
+            } finally {
                 try {
-                    if (isInitialized) {
-                        gameManager.draw(canvas)
-                    }
-                } finally {
-                    try {
-                        holderRef.unlockCanvasAndPost(canvas)
-                    } catch (_: Exception) {
-                    }
+                    holderRef.unlockCanvasAndPost(canvas)
+                } catch (_: Exception) {
                 }
             }
         }
@@ -189,23 +203,29 @@ class GameView(
 
     fun pause() {
         cancelPendingGameOver()
-        if (!isPlaying) return
+        if (!isPlaying && gameThread == null) return
         isPlaying = false
-        try {
-            gameThread?.join(500)
-        } catch (_: InterruptedException) {
-        }
+        val thread = gameThread
         gameThread = null
+        if (thread != null && thread !== Thread.currentThread()) {
+            thread.interrupt()
+            try {
+                thread.join()
+            } catch (_: InterruptedException) {
+            }
+        }
     }
 
     fun resume() {
-        if (isPlaying || !holderRef.surface.isValid) return
+        if (isPlaying || !isSurfaceReady || !holderRef.surface.isValid) return
         isPlaying = true
-        gameThread = Thread(this, "DashOrDieGameLoop")
-        gameThread?.start()
+        gameThread = Thread(this, "DashOrDieGameLoop").apply { start() }
     }
 
     override fun onDetachedFromWindow() {
+        synchronized(surfaceLock) {
+            isSurfaceReady = false
+        }
         pause()
         super.onDetachedFromWindow()
     }

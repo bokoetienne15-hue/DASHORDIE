@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
                     NavHost(navController = navController, startDestination = "splash") {
                         composable("splash") {
                             SplashActivity(
+                                soundManager = soundManager,
                                 onNavigateToHome = {
                                     navController.navigate("home") {
                                         popUpTo("splash") { inclusive = true }

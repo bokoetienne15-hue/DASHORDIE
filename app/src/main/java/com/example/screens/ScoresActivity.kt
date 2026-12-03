@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.ScoreDao
+import com.example.ui.theme.OrbitronFontFamily
 import com.example.utils.PrefsManager
 import com.example.utils.SoundManager
 import java.text.SimpleDateFormat
@@ -56,16 +57,17 @@ fun ScoresActivity(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "TOP SCORES",
+            text = stringResource(R.string.top_scores_title),
             color = Color(0xFF00D4FF),
-            fontSize = 32.sp,
+            fontFamily = OrbitronFontFamily,
+            fontSize = 28.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Ton meilleur : $bestScore",
+            text = stringResource(R.string.your_best_label, bestScore),
             color = Color(0xFFFFD700),
-            fontSize = 18.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(20.dp))
@@ -77,7 +79,7 @@ fun ScoresActivity(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Aucun score pour l'instant.",
+                    text = stringResource(R.string.no_scores_yet),
                     color = Color.Gray,
                     fontSize = 16.sp
                 )
@@ -106,13 +108,14 @@ fun ScoresActivity(
                         Text(
                             text = "#${index + 1}",
                             color = if (index == 0) Color(0xFFFFD700) else Color(0xFF7B2FBE),
-                            fontSize = 20.sp,
+                            fontFamily = OrbitronFontFamily,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${scoreEntity.score} pts",
+                            text = stringResource(R.string.points_format, scoreEntity.score),
                             color = Color.White,
-                            fontSize = 20.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(

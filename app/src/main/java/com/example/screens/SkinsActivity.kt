@@ -1,5 +1,6 @@
 package com.example.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,27 +35,28 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.OrbitronFontFamily
 import com.example.utils.PrefsManager
 import com.example.utils.SoundManager
 import kotlinx.coroutines.launch
 
 data class Skin(
     val id: Int,
-    val name: String,
+    @StringRes val nameRes: Int,
     val color: Color,
     val unlockScore: Int,
     val isPremium: Boolean = false
 )
 
 val availableSkins = listOf(
-    Skin(0, "Violet Néon", Color(0xFF7B2FBE), 0),
-    Skin(1, "Bleu Électrique", Color(0xFF00D4FF), 5),
-    Skin(2, "Rouge Feu", Color(0xFFFF3333), 10),
-    Skin(3, "Vert Matrix", Color(0xFF00FF00), 15),
-    Skin(4, "Arc-en-ciel", Color(0xFFFF00FF), 20),
-    Skin(5, "Or Pur", Color(0xFFFFD700), 25, false),
-    Skin(6, "Blanc Fantôme", Color.White, 30, false),
-    Skin(7, "Noir Étoiles", Color(0xFF222222), 35, false)
+    Skin(0, R.string.skin_purple, Color(0xFF7B2FBE), 0),
+    Skin(1, R.string.skin_blue, Color(0xFF00D4FF), 5),
+    Skin(2, R.string.skin_red, Color(0xFFFF3333), 10),
+    Skin(3, R.string.skin_green, Color(0xFF00FF00), 15),
+    Skin(4, R.string.skin_rainbow, Color(0xFFFF00FF), 20),
+    Skin(5, R.string.skin_gold, Color(0xFFFFD700), 25, false),
+    Skin(6, R.string.skin_white, Color.White, 30, false),
+    Skin(7, R.string.skin_black, Color(0xFF222222), 35, false)
 )
 
 @Composable
@@ -77,14 +79,15 @@ fun SkinsActivity(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "SKINS",
+            text = stringResource(R.string.skins_title),
             color = Color(0xFF7B2FBE),
-            fontSize = 32.sp,
+            fontFamily = OrbitronFontFamily,
+            fontSize = 28.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Ton meilleur : $bestScore",
+            text = stringResource(R.string.your_best_label, bestScore),
             color = Color(0xFFFFD700),
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
@@ -156,7 +159,7 @@ fun SkinItem(skin: Skin, isUnlocked: Boolean, isSelected: Boolean, onClick: () -
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = skin.name,
+                text = stringResource(skin.nameRes),
                 color = if (isUnlocked) Color.White else Color.Gray,
                 fontSize = 14.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
@@ -164,7 +167,7 @@ fun SkinItem(skin: Skin, isUnlocked: Boolean, isSelected: Boolean, onClick: () -
             )
             if (isSelected) {
                 Text(
-                    text = "ÉQUIPÉ",
+                    text = stringResource(R.string.equipped_label),
                     color = Color(0xFFFFD700),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
@@ -174,7 +177,7 @@ fun SkinItem(skin: Skin, isUnlocked: Boolean, isSelected: Boolean, onClick: () -
                     Text("$0.99", color = Color(0xFFFFD700), fontSize = 12.sp)
                 } else {
                     Text(
-                        text = "Score ${skin.unlockScore} requis",
+                        text = stringResource(R.string.score_required_label, skin.unlockScore),
                         color = Color(0xFFFF5555),
                         fontSize = 11.sp,
                         textAlign = TextAlign.Center

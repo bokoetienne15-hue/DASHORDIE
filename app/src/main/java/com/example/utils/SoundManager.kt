@@ -43,9 +43,22 @@ class SoundManager(context: Context) {
     @Volatile private var deathSoundId: Int = 0
     @Volatile private var clickSoundId: Int = 0
     @Volatile private var reviveSoundId: Int = 0
+    @Volatile private var introSoundId: Int = 0
+    @Volatile private var introLoaded: Boolean = false
+    @Volatile private var pendingIntroPlay: Boolean = false
     @Volatile private var isReleased: Boolean = false
 
     init {
+        soundPool.setOnLoadCompleteListener { _, sampleId, status ->
+            if (status == 0 && sampleId == introSoundId) {
+                introLoaded = true
+                if (pendingIntroPlay) {
+                    pendingIntroPlay = false
+                    play(introSoundId, 0.85f)
+                }
+            }
+        }
+
         scope.launch {
             if (isReleased) return@launch
             try {
@@ -55,8 +68,10 @@ class SoundManager(context: Context) {
                 val deathFile = writeWavFile(cacheDir, "sfx_death_v1.wav", synthesizeDeath())
                 val clickFile = writeWavFile(cacheDir, "sfx_click_v1.wav", synthesizeClick())
                 val reviveFile = writeWavFile(cacheDir, "sfx_revive_v1.wav", synthesizeRevive())
+                val introFile = writeWavFile(cacheDir, "sfx_intro_v2.wav", synthesizeIntro())
 
                 if (!isReleased) {
+                    introSoundId = soundPool.load(introFile.absolutePath, 1)
                     jumpSoundId = soundPool.load(jumpFile.absolutePath, 1)
                     scoreSoundId = soundPool.load(scoreFile.absolutePath, 1)
                     deathSoundId = soundPool.load(deathFile.absolutePath, 1)
@@ -64,8 +79,16 @@ class SoundManager(context: Context) {
                     reviveSoundId = soundPool.load(reviveFile.absolutePath, 1)
                 }
             } catch (_: Exception) {
-                // Fail silently if cache storage is unavailable
             }
+        }
+    }
+
+    fun playIntro() {
+        if (!isSoundEnabled || isReleased) return
+        if (introLoaded && introSoundId != 0) {
+            play(introSoundId, 0.85f)
+        } else {
+            pendingIntroPlay = true
         }
     }
 
@@ -85,10 +108,61 @@ class SoundManager(context: Context) {
 
     fun release() {
         isReleased = true
+        pendingIntroPlay = false
         try {
             soundPool.release()
         } catch (_: Exception) {
         }
+    }
+
+    private fun synthesizeIntro(): ShortArray {
+        val sampleRate = SAMPLE_RATE
+        val durationSec = 1.75
+        val count = (sampleRate * durationSec).toInt()
+        val samples = ShortArray(count)
+        var riserPhase = 0.0
+        var chordP1 = 0.0
+        var chordP2 = 0.0
+        var chordP3 = 0.0
+        var chordP4 = 0.0
+        val rng = Random(77)
+
+        for (i in 0 until count) {
+            val t = i.toDouble() / count
+            var mix = 0.0
+
+            // Stage 1: Warp energy riser (0.0 -> 0.42)
+            if (t < 0.44) {
+                val rt = t / 0.44
+                val freq = 85.0 + 480.0 * (rt * rt)
+                riserPhase += 2.0 * PI * freq / sampleRate
+                val airNoise = (rng.nextDouble() * 2.0 - 1.0) * 0.18 * rt
+                val env = rt * (1.0 - if (rt > 0.85) (rt - 0.85) / 0.15 else 0.0)
+                mix += (sin(riserPhase) * 0.65 + sin(riserPhase * 1.5) * 0.25 + airNoise) * env
+            }
+
+            // Stage 2 & 3: Impact + shimmering neon synth chord (0.38 -> 1.0)
+            if (t >= 0.38) {
+                val ct = (t - 0.38) / 0.62
+                // Laser sweep shimmer
+                val sweepFreq = 1200.0 * exp(-ct * 4.0) + 261.63
+                chordP1 += 2.0 * PI * 261.63 / sampleRate // C4
+                chordP2 += 2.0 * PI * 392.00 / sampleRate // G4
+                chordP3 += 2.0 * PI * 523.25 / sampleRate // C5
+                chordP4 += 2.0 * PI * sweepFreq / sampleRate
+
+                val attack = (ct / 0.05).coerceIn(0.0, 1.0)
+                val decay = exp(-ct * 2.4)
+                val chord = (sin(chordP1) * 0.30 +
+                    sin(chordP2) * 0.25 +
+                    sin(chordP3) * 0.28 +
+                    sin(chordP4) * 0.22) * attack * decay
+                mix += chord
+            }
+
+            samples[i] = (mix * 22000.0).toInt().coerceIn(-32767, 32767).toShort()
+        }
+        return samples
     }
 
     private fun synthesizeJump(): ShortArray {
@@ -167,7 +241,7 @@ class SoundManager(context: Context) {
         val durationSec = 0.34
         val count = (sampleRate * durationSec).toInt()
         val samples = ShortArray(count)
-        val notes = doubleArrayOf(523.25, 659.25, 783.99, 1046.50) // C5, E5, G5, C6
+        val notes = doubleArrayOf(523.25, 659.25, 783.99, 1046.50)
         var phase = 0.0
         for (i in 0 until count) {
             val t = i.toDouble() / count
@@ -192,13 +266,13 @@ class SoundManager(context: Context) {
             putInt(36 + dataSize)
             put("WAVE".toByteArray(Charsets.US_ASCII))
             put("fmt ".toByteArray(Charsets.US_ASCII))
-            putInt(16) // PCM chunk size
-            putShort(1) // AudioFormat = PCM
-            putShort(1) // NumChannels = 1 (Mono)
+            putInt(16)
+            putShort(1)
+            putShort(1)
             putInt(SAMPLE_RATE)
             putInt(byteRate)
-            putShort(2) // BlockAlign
-            putShort(16) // BitsPerSample
+            putShort(2)
+            putShort(16)
             put("data".toByteArray(Charsets.US_ASCII))
             putInt(dataSize)
         }.array()

@@ -3,6 +3,7 @@ package com.example.screens
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,7 +35,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.R
 import com.example.game.GameView
+import com.example.ui.theme.OrbitronFontFamily
 import com.example.utils.AdManager
 import com.example.utils.PrefsManager
 import com.example.utils.SoundManager
@@ -65,11 +69,10 @@ fun GameActivity(
     val bestScore by prefsManager.bestScoreFlow.collectAsState(initial = 0)
     val selectedSkin by prefsManager.selectedSkinFlow.collectAsState(initial = 0)
     val soundEnabled by prefsManager.soundEnabledFlow.collectAsState(initial = true)
-    val isRewardedReady by adManager.isRewardedReady.collectAsState()
 
     var isGameOver by remember { mutableStateOf(false) }
     var finalScore by remember { mutableIntStateOf(0) }
-    var canRevive by remember { mutableStateOf(true) }
+    val adNotReadyText = stringResource(R.string.ad_not_ready_toast)
 
     LaunchedEffect(Unit) {
         adManager.preloadAll()
@@ -108,12 +111,10 @@ fun GameActivity(
                 GameView(ctx, soundManager) { score, durationSeconds ->
                     finalScore = score
                     onSaveScore(score, durationSeconds)
-                    val gv = gameViewRef
-                    canRevive = gv?.gameManager?.hasRevivedThisRun == false
-                    val deaths = gv?.gameManager?.deathCount ?: 0
+                    val deaths = gameViewRef?.gameManager?.deathCount ?: 0
 
-                    // Show interstitial ad automatically every 3 deaths (if preloaded)
-                    if (deaths > 0 && deaths % 3 == 0) {
+                    // Show interstitial ad automatically every 2 consecutive losses
+                    if (deaths > 0 && deaths % 2 == 0) {
                         adManager.showInterstitialIfReady(activity) {
                             isGameOver = true
                         }
@@ -127,6 +128,9 @@ fun GameActivity(
             },
             update = { view ->
                 view.setSkinVariant(selectedSkin)
+            },
+            onRelease = { view ->
+                view.pause()
             }
         )
 
@@ -159,15 +163,16 @@ fun GameActivity(
             Text(
                 text = "$currentScore",
                 color = Color.White,
-                fontSize = 44.sp,
+                fontFamily = OrbitronFontFamily,
+                fontSize = 40.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center
             )
 
             Text(
-                text = "MEILLEUR: $bestScore",
-                color = Color.White.copy(alpha = 0.65f),
+                text = stringResource(R.string.hud_best_score, bestScore),
+                color = Color.White.copy(alpha = 0.7f),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
@@ -179,22 +184,23 @@ fun GameActivity(
             GameOverActivity(
                 score = finalScore,
                 bestScore = maxOf(finalScore, bestScore),
-                canRevive = canRevive,
-                isRewardedReady = isRewardedReady,
                 soundManager = soundManager,
                 onReviveWithAd = {
                     adManager.showRewarded(
                         activity = activity,
                         onUserEarnedReward = {
                             isGameOver = false
-                            canRevive = false
                             gameViewRef?.gameManager?.revive()
+                        },
+                        onClosedWithoutReward = {
+                            if (!adManager.isRewardedReady.value) {
+                                Toast.makeText(context, adNotReadyText, Toast.LENGTH_SHORT).show()
+                            }
                         }
                     )
                 },
                 onReplay = {
                     isGameOver = false
-                    canRevive = true
                     gameViewRef?.gameManager?.resetForReplay()
                 },
                 onHome = {
