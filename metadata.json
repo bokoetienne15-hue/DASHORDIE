@@ -1,0 +1,6 @@
+{
+  "name": "DASH OR DIE",
+  "description": "Le jeu le plus difficile du monde - un endless runner ultra-rapide avec des effets néon.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

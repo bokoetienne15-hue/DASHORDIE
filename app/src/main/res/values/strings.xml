@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">DASH OR DIE</string>
+    <string name="tagline">Le jeu le plus difficile du monde</string>
+    <string name="best_score_label">Meilleur Score : %1$d</string>
+    <string name="play_button">JOUER</string>
+    <string name="scores_button">SCORES</string>
+    <string name="skins_button">SKINS</string>
+    <string name="back_button">RETOUR</string>
+    <string name="replay_button">REJOUER</string>
+    <string name="home_button">ACCUEIL</string>
+    <string name="share_button">PARTAGER</string>
+    <string name="revive_ad_button">CONTINUER (PUB)</string>
+    <string name="revive_ad_loading">PUB CHARGEMENT…</string>
+    <string name="sound_toggle_desc">Activer ou couper le son</string>
+</resources>
