@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import com.example.utils.Constants
 
 class Ball(context: Context) {
     var x: Float = 0f
@@ -21,7 +22,7 @@ class Ball(context: Context) {
     val trail = mutableListOf<TrailPoint>()
 
     init {
-        setRadiusDp(18f, context)
+        setRadiusDp(Constants.BALL_RADIUS_DP, context)
     }
 
     fun setRadiusDp(dp: Float, context: Context) {
