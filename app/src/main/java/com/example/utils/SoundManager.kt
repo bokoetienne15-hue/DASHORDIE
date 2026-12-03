@@ -37,6 +37,10 @@ class SoundManager(context: Context) {
         .build()
 
     @Volatile var isSoundEnabled: Boolean = true
+        set(value) {
+            field = value
+            if (!value) pauseGameMusic()
+        }
 
     @Volatile private var jumpSoundId: Int = 0
     @Volatile private var scoreSoundId: Int = 0
